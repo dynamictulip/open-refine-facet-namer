@@ -1,0 +1,14 @@
+{
+  "name": "openrefine-facet-namer",
+  "version": "0.1.0",
+  "description": "OpenRefine extension that gives built-in facets a descriptive default name",
+  "scripts": {
+    "test": "jest"
+  },
+  "jest": {
+    "testMatch": ["**/tests/**/*.test.js"]
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}
