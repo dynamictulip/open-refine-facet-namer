@@ -1,7 +1,7 @@
 OpenRefine Facet Namer
 =====================
 
-An [OpenRefine](https://openrefine.org/docs) extension that gives built-in facets a descriptive default name instead of just the column name.
+An [OpenRefine](https://openrefine.org/docs) extension that gives facets more useful names. Built-in facets get a descriptive suffix so you can tell them apart at a glance; custom facets get a name field in the expression dialog so you can title them whatever you like.
 
 By default, every facet you add to a column is named after the column — so if you add three different facets to the same column you end up with three identically-named boxes in the facet panel and no way to tell them apart at a glance. With this extension active, the facet name reflects both the column and the type of facet applied.
 
@@ -43,7 +43,9 @@ The full set of recognised facets is:
 
 Plain text, numeric, timeline facets, and text filter keep just the column name.
 
-For custom text and custom numeric facets (where you enter your own GREL expression), the extension adds a **Facet name** field to the expression dialog. Leave it blank to keep the default column name, or type a name to give the facet a specific title.
+For custom text and custom numeric facets (where you enter your own GREL expression), the extension adds a **Facet name** field to the expression dialog, pre-filled with `<column> - custom`. Edit it to give the facet any title you like, or clear it to fall back to just the column name.
+
+The same **Facet name** field also appears when you click **change** on an existing custom facet, so you can rename it at any time without recreating it.
 
 Installation
 ------------
@@ -81,6 +83,9 @@ The extension wraps `BrowsingEngine.prototype.addFacet` at page load. Before eac
 
 Because the check is `config.name === config.columnName`, any facet that has already been given a custom name (e.g. one reconstructed from a saved project state with a user-edited name) is left untouched.
 
-For custom facets, the extension also wraps `DataTableView.promptExpressionOnVisibleRows` and `ExpressionPreviewDialog` to inject a **Facet name** field into the expression dialog. The entered name is captured and passed to the `addFacet` wrapper via a shared variable, taking precedence over the default column name.
+For custom facets, the extension also wraps `ExpressionPreviewDialog` to inject a **Facet name** field into the expression dialog. Two entry points trigger this:
+
+- **New custom facets** — `DataTableView.promptExpressionOnVisibleRows` is wrapped to set a `{ type: 'new', columnName }` context before the dialog opens. The field is pre-filled with `<column> - custom`. When OK is clicked, the entered name is passed to the `addFacet` wrapper via a shared variable and takes precedence over the default column name.
+- **Editing existing facets** — `_editExpression` is wrapped on `ListFacet`, `RangeFacet`, and `TimeRangeFacet` to set a `{ type: 'edit', facet }` context. The field is pre-filled with the facet's current name. When OK is clicked, the facet's `_config.name` and title element are updated directly.
 
 See the [extension development guide](https://openrefine.org/docs/technical-reference/writing-extensions) for more on how OpenRefine extensions work.
