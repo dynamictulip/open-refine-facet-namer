@@ -21,7 +21,7 @@ After:
 | Text facet | `title` |
 | Facet by blank | `title - blank (null or empty string)` |
 | Facet by null | `title - null` |
-| Duplicates facet | `title - duplicates facet` |
+| Duplicates facet | `title - duplicates` |
 
 Plain text, numeric, and timeline facets keep just the column name — the suffix is only added for facets where the expression meaningfully changes what is being shown.
 
@@ -33,16 +33,15 @@ The full set of recognised facets is:
 | Facet by null | `null` |
 | Facet by empty string | `empty string` |
 | Facet by error | `error` |
-| Text filter | `text filter` |
-| Word facet | `word facet` |
-| Duplicates facet | `duplicates facet` |
-| Numeric log facet | `numeric log facet` |
-| 1-bounded numeric log facet | `1-bounded numeric log facet` |
-| Text length facet | `text length facet` |
-| Log of text length facet | `log of text length facet` |
-| Unicode char-code facet | `unicode char-code facet` |
+| Word facet | `word` |
+| Duplicates facet | `duplicates` |
+| Numeric log facet | `numeric log` |
+| 1-bounded numeric log facet | `1-bounded numeric log` |
+| Text length facet | `text length` |
+| Log of text length facet | `log of text length` |
+| Unicode char-code facet | `unicode char-code` |
 
-Custom text and custom numeric facets (where you enter your own GREL expression) are left unchanged.
+Plain text, numeric, timeline facets, and text filter keep just the column name. Custom text and custom numeric facets (where you enter your own expression) are also left unchanged.
 
 Installation
 ------------

@@ -21,15 +21,9 @@ describe('labelForConfig', () => {
     test('missing expression returns null', () => {
       expect(labelForConfig('list', {})).toBeNull();
     });
-  });
 
-  describe('text filter', () => {
-    test('type "text" returns "text filter"', () => {
-      expect(labelForConfig('text', { mode: 'text', caseSensitive: false })).toBe('text filter');
-    });
-
-    test('type "text" ignores any expression', () => {
-      expect(labelForConfig('text', { expression: 'value', mode: 'text' })).toBe('text filter');
+    test('text filter (type "text") returns null', () => {
+      expect(labelForConfig('text', { mode: 'text', caseSensitive: false })).toBeNull();
     });
   });
 
@@ -53,45 +47,45 @@ describe('labelForConfig', () => {
   });
 
   describe('custom facets submenu expressions', () => {
-    test('word facet expression returns "word facet"', () => {
-      expect(labelForConfig('list', { expression: 'value.split(/(?U)[\\W]+/)' })).toBe('word facet');
+    test('word facet expression returns "word"', () => {
+      expect(labelForConfig('list', { expression: 'value.split(/(?U)[\\W]+/)' })).toBe('word');
     });
 
-    test('numeric log expression returns "numeric log facet"', () => {
+    test('numeric log expression returns "numeric log"', () => {
       expect(labelForConfig('range', { expression: 'value.log()', mode: 'range' }))
-        .toBe('numeric log facet');
+        .toBe('numeric log');
     });
 
-    test('bounded numeric log expression returns "1-bounded numeric log facet"', () => {
+    test('bounded numeric log expression returns "1-bounded numeric log"', () => {
       expect(labelForConfig('range', { expression: 'log(max(1, value))', mode: 'range' }))
-        .toBe('1-bounded numeric log facet');
+        .toBe('1-bounded numeric log');
     });
 
-    test('text length expression returns "text length facet"', () => {
+    test('text length expression returns "text length"', () => {
       expect(labelForConfig('range', { expression: 'value.length()', mode: 'range' }))
-        .toBe('text length facet');
+        .toBe('text length');
     });
 
-    test('log text length expression returns "log of text length facet"', () => {
+    test('log text length expression returns "log of text length"', () => {
       expect(labelForConfig('range', { expression: 'value.length().log()', mode: 'range' }))
-        .toBe('log of text length facet');
+        .toBe('log of text length');
     });
 
-    test('unicode char-code expression returns "unicode char-code facet"', () => {
+    test('unicode char-code expression returns "unicode char-code"', () => {
       expect(labelForConfig('range', { expression: 'value.unicode()', mode: 'range' }))
-        .toBe('unicode char-code facet');
+        .toBe('unicode char-code');
     });
   });
 
   describe('duplicates facet — dynamic expression', () => {
-    test('simple column name returns "duplicates facet"', () => {
+    test('simple column name returns "duplicates"', () => {
       expect(labelForConfig('list', { expression: "facetCount(value, 'value', 'myColumn') > 1" }))
-        .toBe('duplicates facet');
+        .toBe('duplicates');
     });
 
-    test('column name with escaped apostrophe returns "duplicates facet"', () => {
+    test('column name with escaped apostrophe returns "duplicates"', () => {
       expect(labelForConfig('list', { expression: "facetCount(value, 'value', 'col\\'s name') > 1" }))
-        .toBe('duplicates facet');
+        .toBe('duplicates');
     });
   });
 
