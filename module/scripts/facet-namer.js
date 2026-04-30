@@ -40,20 +40,107 @@ FacetNamer._labelForConfig = function(type, config) {
   return null;
 };
 
-// Wraps BrowsingEngine.prototype.addFacet to set a richer default name before
-// the facet object is constructed.  Only fires when the caller has not already
-// set a custom name (i.e. name equals columnName, the OpenRefine default).
+// Context for the next ExpressionPreviewDialog that opens. Set by the
+// promptExpressionOnVisibleRows wrapper (new facets) and the _editExpression
+// wrappers (editing existing facets). Null means no name field is injected.
+//   { type: 'new',  columnName: string }
+//   { type: 'edit', facet: <facet object> }
+FacetNamer._pendingDialogContext = null;
+
+// Name entered by the user in the custom facet dialog name field. Read and
+// cleared by the addFacet wrapper immediately after it fires.
+FacetNamer._pendingCustomName = null;
+
 FacetNamer._install = function() {
+  // Wrap addFacet to apply the entered name (new facets only — edits update
+  // the facet object directly in wrappedOnDone below).
   var origAddFacet = BrowsingEngine.prototype.addFacet;
   BrowsingEngine.prototype.addFacet = function(type, config, options, avoidDuplicates) {
     if (config.name === config.columnName) {
-      var suffix = FacetNamer._labelForConfig(type, config);
-      if (suffix !== null) {
-        config = Object.assign({}, config, { name: config.columnName + " - " + suffix });
+      var customName = FacetNamer._pendingCustomName;
+      FacetNamer._pendingCustomName = null;
+
+      if (customName) {
+        config = Object.assign({}, config, { name: customName });
+      } else {
+        var suffix = FacetNamer._labelForConfig(type, config);
+        if (suffix !== null) {
+          config = Object.assign({}, config, { name: config.columnName + " - " + suffix });
+        }
       }
     }
     return origAddFacet.call(this, type, config, options, avoidDuplicates);
   };
+
+  // Wrap ExpressionPreviewDialog to inject a "Facet name" field whenever a
+  // facet context has been set by one of the wrappers below.
+  var origDialog = ExpressionPreviewDialog;
+  ExpressionPreviewDialog = function(title, cellIndex, rowIndices, values, expression, onDone) {
+    var ctx = FacetNamer._pendingDialogContext;
+    FacetNamer._pendingDialogContext = null;
+
+    if (ctx) {
+      var nameInput = null;
+      var defaultName = ctx.type === 'new'
+        ? ctx.columnName + ' - custom'
+        : ctx.facet._config.name;
+
+      var wrappedOnDone = function(expr) {
+        var entered = nameInput ? nameInput.val().trim() : '';
+        if (ctx.type === 'new') {
+          FacetNamer._pendingCustomName = entered || null;
+          onDone(expr);
+        } else {
+          // Editing an existing facet — update name and title span directly.
+          if (entered && entered !== ctx.facet._config.name) {
+            ctx.facet._config.name = entered;
+            var titleEl = ctx.facet._elmts.titleSpan || ctx.facet._elmts.facetTitle;
+            if (titleEl) {
+              titleEl.text(entered);
+            }
+          }
+          onDone(expr);
+        }
+      };
+
+      origDialog.call(this, title, cellIndex, rowIndices, values, expression, wrappedOnDone);
+
+      nameInput = $('<input>', {
+        type: 'text',
+        id: 'facet-namer-name-input',
+        value: defaultName,
+        'class': 'facet-namer-name-input'
+      });
+      $('<tr>').append(
+        $('<td>').append($('<label>', { 'for': 'facet-namer-name-input' }).text('Facet name')),
+        $('<td>', { colspan: 3 }).append($('<div>', { 'class': 'input-container' }).append(nameInput))
+      ).prependTo(this._elmts.expressionPreviewTextarea.closest('table'));
+    } else {
+      origDialog.call(this, title, cellIndex, rowIndices, values, expression, onDone);
+    }
+  };
+  ExpressionPreviewDialog.prototype = origDialog.prototype;
+  ExpressionPreviewDialog.generateWidgetHtml = origDialog.generateWidgetHtml;
+  ExpressionPreviewDialog.Widget = origDialog.Widget;
+
+  // Set context for new custom facets. promptExpressionOnVisibleRows is only
+  // called from the facet menu, not from transforms or expression editing.
+  var origPrompt = DataTableView.promptExpressionOnVisibleRows;
+  DataTableView.promptExpressionOnVisibleRows = function(column, title, expression, onDone) {
+    FacetNamer._pendingDialogContext = { type: 'new', columnName: column.name };
+    return origPrompt.call(this, column, title, expression, onDone);
+  };
+
+  // Set context for editing existing facets so the name field is also shown
+  // when the user clicks "change" on a facet. ListFacet uses titleSpan;
+  // RangeFacet and TimeRangeFacet use facetTitle — both are handled above.
+  [ListFacet, RangeFacet, TimeRangeFacet].forEach(function(FacetClass) {
+    var origEdit = FacetClass.prototype._editExpression;
+    FacetClass.prototype._editExpression = function() {
+      FacetNamer._pendingDialogContext = { type: 'edit', facet: this };
+      return origEdit.call(this);
+    };
+  });
 };
 
 if (typeof module !== 'undefined') {

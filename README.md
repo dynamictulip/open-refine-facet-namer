@@ -41,7 +41,9 @@ The full set of recognised facets is:
 | Log of text length facet | `log of text length` |
 | Unicode char-code facet | `unicode char-code` |
 
-Plain text, numeric, timeline facets, and text filter keep just the column name. Custom text and custom numeric facets (where you enter your own expression) are also left unchanged.
+Plain text, numeric, timeline facets, and text filter keep just the column name.
+
+For custom text and custom numeric facets (where you enter your own GREL expression), the extension adds a **Facet name** field to the expression dialog. Leave it blank to keep the default column name, or type a name to give the facet a specific title.
 
 Installation
 ------------
@@ -78,5 +80,7 @@ How it works
 The extension wraps `BrowsingEngine.prototype.addFacet` at page load. Before each facet is constructed, it checks whether the caller used the default name (which OpenRefine always sets to the column name). If so, it looks up the expression in a table of known built-in facet expressions and, if there is a match, appends the human-readable label as a suffix. The original `addFacet` is then called with the enriched name.
 
 Because the check is `config.name === config.columnName`, any facet that has already been given a custom name (e.g. one reconstructed from a saved project state with a user-edited name) is left untouched.
+
+For custom facets, the extension also wraps `DataTableView.promptExpressionOnVisibleRows` and `ExpressionPreviewDialog` to inject a **Facet name** field into the expression dialog. The entered name is captured and passed to the `addFacet` wrapper via a shared variable, taking precedence over the default column name.
 
 See the [extension development guide](https://openrefine.org/docs/technical-reference/writing-extensions) for more on how OpenRefine extensions work.
